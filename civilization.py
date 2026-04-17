@@ -92,15 +92,15 @@ class Civilization:
         ]
     }
     
-    def update(self, dt: float, temperature: float):
+    def update(self, dt: float, temperature: float, current_time: float = 0):
         if not self.is_alive:
             return None
         
-        # Check temperature conditions for destruction
-        if temperature > 100:
-            return self.destroy(DestructionType.HIGH_TEMP)
-        elif temperature < -50:
-            return self.destroy(DestructionType.LOW_TEMP)
+        # 放宽温度条件，让文明存活更久
+        if temperature > 150:  # 提高到150度
+            return self.destroy(DestructionType.HIGH_TEMP, current_time)
+        elif temperature < -80:  # 降低到-80度
+            return self.destroy(DestructionType.LOW_TEMP, current_time)
         
         # Progress through stages
         self.stage_progress += dt
@@ -114,16 +114,14 @@ class Civilization:
                 self.current_stage = stages[current_index + 1]
             else:
                 # Reached interstellar stage, civilization escapes!
-                return self.destroy(DestructionType.ESCAPED)
+                return self.destroy(DestructionType.ESCAPED, current_time)
         
         return None
     
-    def destroy(self, destruction_type: DestructionType) -> CivilizationRecord:
+    def destroy(self, destruction_type: DestructionType, current_time: float = 0) -> CivilizationRecord:
         from random import choice
         
-        duration = 0
-        if hasattr(self, 'start_time'):
-            duration = getattr(self, 'start_time', 0)
+        duration = current_time - self.start_time
         
         descriptions = self.DESTRUCTION_DESCRIPTIONS.get(destruction_type, ["文明终结了..."])
         description = choice(descriptions)
