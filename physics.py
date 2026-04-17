@@ -155,65 +155,154 @@ class PhysicsEngine:
             dz = star.position.z - planet.position.z
             dist_sq = dx ** 2 + dy ** 2 + dz ** 2
             if dist_sq > 0:
-                brightness = star.mass / dist_sq
+                # 降低亮度影响，让温度更温和
+                brightness = star.mass / (dist_sq * 50)  # 分母增大，降低影响
                 total_brightness += brightness
         
-        # Convert brightness to temperature (simplified model)
-        # Base temperature around 20°C, adjusted by brightness
+        # 更温和的温度计算
         base_temp = 20.0
-        temp = base_temp + (total_brightness * 10 - 50)
+        temp = base_temp + (total_brightness * 50 - 30)  # 更温和的范围
+        
+        # 限制温度范围，避免极端值
+        temp = max(-80, min(120, temp))
         
         return temp
+    
+    @staticmethod
+    def hex_to_rgb(hex_color):
+        hex_color = hex_color.lstrip('#')
+        r = int(hex_color[0:2], 16) / 255.0
+        g = int(hex_color[2:4], 16) / 255.0
+        b = int(hex_color[4:6], 16) / 255.0
+        return (r, g, b)
+    
+    @staticmethod
+    def get_spectral_color(mass):
+        spectral_types = [
+            {'name': 'M', 'minMass': 1000, 'maxMass': 3000, 'color': '#FF4500'},
+            {'name': 'K', 'minMass': 3000, 'maxMass': 8000, 'color': '#FFA500'},
+            {'name': 'G', 'minMass': 8000, 'maxMass': 12000, 'color': '#FFD700'},
+            {'name': 'F', 'minMass': 12000, 'maxMass': 16000, 'color': '#FFFACD'},
+            {'name': 'A', 'minMass': 16000, 'maxMass': 25000, 'color': '#FFFFFF'},
+            {'name': 'B', 'minMass': 25000, 'maxMass': 40000, 'color': '#87CEEB'},
+            {'name': 'O', 'minMass': 40000, 'maxMass': 50000, 'color': '#4169E1'}
+        ]
+        
+        # Find matching spectral type
+        for st in spectral_types:
+            if st['minMass'] <= mass <= st['maxMass']:
+                return PhysicsEngine.hex_to_rgb(st['color'])
+        
+        if mass < spectral_types[0]['minMass']:
+            return PhysicsEngine.hex_to_rgb(spectral_types[0]['color'])
+        else:
+            return PhysicsEngine.hex_to_rgb(spectral_types[-1]['color'])
     
     def randomize_system(self):
         self.bodies = []
         self.time = 0.0
         
-        # Create three stars
-        star_names = ['α', 'β', 'γ']
-        star_colors = [
-            (1.0, 0.3, 0.0),  # Red
-            (1.0, 0.7, 0.0),  # Orange
-            (0.3, 0.5, 1.0)   # Blue
+        # 尝试多次，找到温度合适的配置
+        max_attempts = 100
+        valid_config_found = False
+        
+        spectral_types = [
+            {'name': 'M', 'minMass': 1000, 'maxMass': 3000},
+            {'name': 'K', 'minMass': 3000, 'maxMass': 8000},
+            {'name': 'G', 'minMass': 8000, 'maxMass': 12000},
+            {'name': 'F', 'minMass': 12000, 'maxMass': 16000},
+            {'name': 'A', 'minMass': 16000, 'maxMass': 25000},
+            {'name': 'B', 'minMass': 25000, 'maxMass': 40000},
+            {'name': 'O', 'minMass': 40000, 'maxMass': 50000}
         ]
         
-        for i in range(3):
-            mass = random.uniform(5000, 30000)
-            angle = random.uniform(0, 2 * np.pi)
-            radius = random.uniform(30, 80)
+        star_names = ['α', 'β', 'γ']
+        
+        for attempt in range(max_attempts):
+            self.bodies = []
+            system_size = random.uniform(100, 400)
+            
+            # Create three stars
+            for i in range(3):
+                spectral_type = random.choice(spectral_types)
+                mass = random.uniform(spectral_type['minMass'], spectral_type['maxMass'])
+                
+                distance = random.uniform(0, system_size)
+                theta = random.uniform(0, 2 * np.pi)
+                phi = random.uniform(0, np.pi)
+                
+                pos = Vector3(
+                    distance * np.sin(phi) * np.cos(theta),
+                    distance * np.sin(phi) * np.sin(theta),
+                    distance * np.cos(phi)
+                )
+                
+                speed = random.uniform(5, 20)
+                v_theta = random.uniform(0, 2 * np.pi)
+                v_phi = random.uniform(0, np.pi)
+                
+                vel = Vector3(
+                    speed * np.sin(v_phi) * np.cos(v_theta),
+                    speed * np.sin(v_phi) * np.sin(v_theta),
+                    speed * np.cos(v_phi)
+                )
+                
+                color = self.get_spectral_color(mass)
+                radius = np.cbrt(mass) * 0.5
+                
+                star = CelestialBody(
+                    name=star_names[i],
+                    mass=mass,
+                    position=pos,
+                    velocity=vel,
+                    radius=radius,
+                    color=color,
+                    is_star=True
+                )
+                self.add_body(star)
+            
+            # Create planet
+            planet_mass = random.uniform(5, 55)
+            distance = random.uniform(0, system_size)
+            theta = random.uniform(0, 2 * np.pi)
+            phi = random.uniform(0, np.pi)
+            
             pos = Vector3(
-                np.cos(angle) * radius,
-                np.sin(angle) * radius,
-                random.uniform(-20, 20)
-            )
-            vel = Vector3(
-                -np.sin(angle) * random.uniform(0.5, 1.5),
-                np.cos(angle) * random.uniform(0.5, 1.5),
-                random.uniform(-0.2, 0.2)
+                distance * np.sin(phi) * np.cos(theta),
+                distance * np.sin(phi) * np.sin(theta),
+                distance * np.cos(phi)
             )
             
-            star = CelestialBody(
-                name=star_names[i],
-                mass=mass,
+            speed = random.uniform(5, 20)
+            v_theta = random.uniform(0, 2 * np.pi)
+            v_phi = random.uniform(0, np.pi)
+            
+            vel = Vector3(
+                speed * np.sin(v_phi) * np.cos(v_theta),
+                speed * np.sin(v_phi) * np.sin(v_theta),
+                speed * np.cos(v_phi)
+            )
+            
+            planet = CelestialBody(
+                name='P',
+                mass=planet_mass,
                 position=pos,
                 velocity=vel,
-                radius=mass / 2000,
-                color=star_colors[i],
-                is_star=True
+                radius=np.cbrt(planet_mass) * 0.5,
+                color=self.hex_to_rgb('#00FFFF'),
+                is_star=False
             )
-            self.add_body(star)
+            self.add_body(planet)
+            
+            # Check if temperature is reasonable
+            temperature = self.calculate_planet_temperature()
+            if -100 <= temperature <= 100:
+                valid_config_found = True
+                break
         
-        # Create planet
-        planet = CelestialBody(
-            name='P',
-            mass=100,
-            position=Vector3(0, 0, 0),
-            velocity=Vector3(random.uniform(-0.5, 0.5), random.uniform(-0.5, 0.5), random.uniform(-0.2, 0.2)),
-            radius=3,
-            color=(0.2, 0.8, 0.4),
-            is_star=False
-        )
-        self.add_body(planet)
+        # 如果找不到合适的配置，使用当前配置
+        if not valid_config_found:
+            print("Warning: Could not find ideal temperature configuration, using last attempt")
     
     def reset(self):
         self.time = 0.0

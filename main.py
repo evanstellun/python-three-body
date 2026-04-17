@@ -355,6 +355,8 @@ class MainWindow(QMainWindow):
         self.current_quote = ""
         self.quote_timer = 0
         self.controls_collapsed = False
+        self.destruction_message = None
+        self.destruction_message_timer = 0
         
         self.history_file = os.path.join(os.path.dirname(__file__), "civilization_history.json")
         self.civilization.load_records(self.history_file)
@@ -389,12 +391,36 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(self.quote_bar)
         
         # Canvas container
+        canvas_container = QWidget()
+        canvas_layout = QVBoxLayout(canvas_container)
+        canvas_layout.setContentsMargins(0, 0, 0, 0)
+        canvas_layout.setSpacing(0)
+        
         self.canvas = SimulationCanvas()
         self.canvas.physics = self.physics
-        main_layout.addWidget(self.canvas, 1)
+        canvas_layout.addWidget(self.canvas, 1)
         
-        # Info panel (top-right)
-        self.info_panel = QFrame(self.canvas)
+        # Destruction message area
+        self.destruction_msg_label = QLabel()
+        self.destruction_msg_label.setAlignment(Qt.AlignCenter)
+        self.destruction_msg_label.setWordWrap(True)
+        self.destruction_msg_label.setFixedHeight(100)
+        self.destruction_msg_label.setStyleSheet("""
+            QLabel {
+                background: linear-gradient(90deg, transparent, rgba(255, 50, 50, 0.3), transparent);
+                color: #ff6666;
+                font-size: 20px;
+                font-family: 'Courier New', monospace;
+                padding: 20px;
+            }
+        """)
+        self.destruction_msg_label.hide()
+        canvas_layout.addWidget(self.destruction_msg_label)
+        
+        main_layout.addWidget(canvas_container, 1)
+        
+        # Info panel (top-right) - parented to main window instead of canvas
+        self.info_panel = QFrame(self)
         self.info_panel.setStyleSheet("""
             QFrame {
                 background: linear-gradient(135deg, rgba(10, 25, 47, 0.9), rgba(15, 30, 60, 0.85));
@@ -636,12 +662,30 @@ class MainWindow(QMainWindow):
             
             if self.civilization.is_alive:
                 temperature = self.physics.calculate_planet_temperature()
-                record = self.civilization.update(dt, temperature)
+                record = self.civilization.update(dt, temperature, self.physics.time)
                 
                 if record:
-                    QMessageBox.information(self, "文明终结", record.description)
+                    # 显示文明终结消息（非阻塞）
+                    self.destruction_message = record.description
+                    self.destruction_msg_label.setText(record.description)
+                    self.destruction_msg_label.show()
+                    self.destruction_message_timer = 0
+                    
                     self.civilization.save_records(self.history_file)
-                    QTimer.singleShot(2000, lambda: self.civilization.rebirth(self.physics.time))
+                    
+                    # 2秒后重生
+                    def rebirth():
+                        self.civilization.rebirth(self.physics.time)
+                        self.destruction_msg_label.hide()
+                        self.destruction_message = None
+                    
+                    QTimer.singleShot(3000, rebirth)
+            
+            # 隐藏消息的计时器
+            if self.destruction_message is not None:
+                self.destruction_message_timer += dt
+                if self.destruction_message_timer > 3:
+                    pass  # 由singleShot处理
             
             self.update_info()
             
