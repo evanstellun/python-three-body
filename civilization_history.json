@@ -166,5 +166,47 @@
     "duration": 0.8800000000000007,
     "final_stage": "原始时代",
     "description": "这是一个烈焰的时代，文明在第32号文明的记忆中终结。"
+  },
+  {
+    "id": 33,
+    "destruction_type": "HIGH_TEMP",
+    "duration": 1.6480000000000012,
+    "final_stage": "原始时代",
+    "description": "这是一个烈焰的时代，文明在第33号文明的记忆中终结。"
+  },
+  {
+    "id": 34,
+    "destruction_type": "HIGH_TEMP",
+    "duration": 1.6640000000000013,
+    "final_stage": "原始时代",
+    "description": "烈焰吞噬了一切，文明在高温中化为灰烬..."
+  },
+  {
+    "id": 35,
+    "destruction_type": "HIGH_TEMP",
+    "duration": 1.8240000000000014,
+    "final_stage": "原始时代",
+    "description": "烈焰吞噬了一切，文明在高温中化为灰烬..."
+  },
+  {
+    "id": 36,
+    "destruction_type": "HIGH_TEMP",
+    "duration": 1.8400000000000014,
+    "final_stage": "原始时代",
+    "description": "烈焰吞噬了一切，文明在高温中化为灰烬..."
+  },
+  {
+    "id": 37,
+    "destruction_type": "HIGH_TEMP",
+    "duration": 1.8560000000000014,
+    "final_stage": "原始时代",
+    "description": "烈焰吞噬了一切，文明在高温中化为灰烬..."
+  },
+  {
+    "id": 38,
+    "destruction_type": "HIGH_TEMP",
+    "duration": 1.8720000000000014,
+    "final_stage": "原始时代",
+    "description": "烈焰吞噬了一切，文明在高温中化为灰烬..."
   }
 ]
